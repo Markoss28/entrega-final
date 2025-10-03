@@ -1,0 +1,187 @@
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-shopping-cart me-2"></i>
+            Carrito de Compras
+        </h1>
+    </div>
+</div>
+
+{{#if cart.products.length}}
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Productos en el carrito</h5>
+                </div>
+                <div class="card-body">
+                    {{#each cart.products}}
+                    <div class="row align-items-center border-bottom py-3" data-product-id="{{product._id}}">
+                        <div class="col-md-2">
+                            {{#if product.thumbnail}}
+                            <img src="{{product.thumbnail}}" class="img-fluid rounded" alt="{{product.title}}" style="max-height: 80px;">
+                            {{else}}
+                            <div class="bg-light d-flex align-items-center justify-content-center rounded" style="height: 80px;">
+                                <i class="fas fa-image text-muted"></i>
+                            </div>
+                            {{/if}}
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="mb-1">{{product.title}}</h6>
+                            <small class="text-muted">{{product.category}}</small>
+                        </div>
+                        <div class="col-md-2">
+                            <span class="text-primary fw-bold">${{product.price}}</span>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="input-group input-group-sm">
+                                <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity('{{product._id}}', {{quantity}} - 1)">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" class="form-control text-center" value="{{quantity}}" min="1" max="{{product.stock}}" 
+                                       onchange="updateQuantity('{{product._id}}', this.value)">
+                                <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity('{{product._id}}', {{quantity}} + 1)">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-1">
+                            <span class="fw-bold">${{multiply product.price quantity}}</span>
+                        </div>
+                        <div class="col-md-1">
+                            <button class="btn btn-outline-danger btn-sm" onclick="removeProduct('{{product._id}}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Resumen del pedido</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <span id="subtotal">${{cartTotal}}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Envío:</span>
+                        <span>Gratis</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>Total:</strong>
+                        <strong id="total">${{cartTotal}}</strong>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success" onclick="proceedToCheckout()">
+                            <i class="fas fa-credit-card me-2"></i>
+                            Proceder al pago
+                        </button>
+                        <button class="btn btn-outline-danger" onclick="clearCart()">
+                            <i class="fas fa-trash me-2"></i>
+                            Vaciar carrito
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{{else}}
+    <div class="text-center py-5">
+        <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+        <h3 class="text-muted">Tu carrito está vacío</h3>
+        <p class="text-muted">Agrega algunos productos para comenzar</p>
+        <a href="/products" class="btn btn-primary">
+            <i class="fas fa-shopping-bag me-2"></i>
+            Ver productos
+        </a>
+    </div>
+{{/if}}
+
+<script>
+// Función para actualizar la cantidad de un producto
+async function updateQuantity(productId, newQuantity) {
+    if (newQuantity < 1) {
+        removeProduct(productId);
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/carts/{{cart._id}}/products/${productId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ quantity: parseInt(newQuantity) })
+        });
+
+        if (response.ok) {
+            // Recargar la página para mostrar los cambios
+            location.reload();
+        } else {
+            throw new Error('Error al actualizar la cantidad');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error al actualizar la cantidad del producto');
+    }
+}
+
+// Función para eliminar un producto del carrito
+async function removeProduct(productId) {
+    if (!confirm('¿Estás seguro de que quieres eliminar este producto del carrito?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/carts/{{cart._id}}/products/${productId}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            // Recargar la página para mostrar los cambios
+            location.reload();
+        } else {
+            throw new Error('Error al eliminar el producto');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error al eliminar el producto del carrito');
+    }
+}
+
+// Función para vaciar el carrito
+async function clearCart() {
+    if (!confirm('¿Estás seguro de que quieres vaciar todo el carrito?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/carts/{{cart._id}}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            // Recargar la página para mostrar los cambios
+            location.reload();
+        } else {
+            throw new Error('Error al vaciar el carrito');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error al vaciar el carrito');
+    }
+}
+
+// Función para proceder al checkout (placeholder)
+function proceedToCheckout() {
+    alert('Función de checkout no implementada en esta demo');
+}
+</script>
